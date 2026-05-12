@@ -41,11 +41,9 @@ fun Navigation() {
         composable(
             "${Routes.OTPSCREEN}/{number}/{otp}",
             arguments = listOf(
-                navArgument("number") { type = NavType.StringType },
-                navArgument("otp") { type = NavType.StringType })) { backEntry ->
+                navArgument("number") { type = NavType.StringType })) { backEntry ->
             val number = backEntry.arguments?.getString("number") ?: ""
-            val otp = backEntry.arguments?.getString("otp") ?: ""
-            OtpScreen(navController, number, otp)
+            OtpScreen(navController, number)
         }
     }
 

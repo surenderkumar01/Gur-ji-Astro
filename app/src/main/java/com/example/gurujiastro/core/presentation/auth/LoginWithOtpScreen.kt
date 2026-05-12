@@ -277,11 +277,12 @@ fun LoginWithOtpScreen(navController: NavHostController) {
                                 Toast.LENGTH_SHORT
                             ).show()
                         } else {
-                            generateOtp = generateOtp()
-                            print("OTP$generateOtp")
-                            Log.d("OTP_", generateOtp)
-                            Notification(generateOtp, context)
-                            navController.navigate("${Routes.OTPSCREEN}/$number/$generateOtp")
+//                            generateOtp = generateOtp()
+//                            print("OTP$generateOtp")
+//                            Log.d("OTP_", generateOtp)
+//                            Notification(generateOtp, context)
+
+                            navController.navigate("${Routes.OTPSCREEN}/$number/")
                         }
                     },
                     shape = RoundedCornerShape(10),

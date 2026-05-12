@@ -1,5 +1,6 @@
 package com.example.gurujiastro.core.presentation.auth
 
+import android.content.Context
 import android.os.Build
 import android.util.Log
 import android.widget.Toast
@@ -30,10 +31,12 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,24 +58,38 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.example.gurujiastro.R
+import com.example.gurujiastro.core.common.NetworkResponse
 import com.example.gurujiastro.core.common.Routes
+import com.example.gurujiastro.core.data.repositoryImp.authRepositoryImp
+
 import com.example.gurujiastro.core.presentation.uiCommponents.Notification
 import com.example.gurujiastro.core.presentation.uiCommponents.SetStatusBarColor
 import com.example.gurujiastro.core.presentation.uiCommponents.generateOtp
+import com.example.gurujiastro.core.presentation.viewModel.LoginViewModel
 import com.example.gurujiastro.ui.theme.Blue40
 import com.example.gurujiastro.ui.theme.textColor
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import okhttp3.Route
 
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
-fun OtpScreen(navController: NavHostController, number: String, otp1: String) {
+fun OtpScreen(
+    navController: NavHostController,
+    number: String
+) {
 
     SetStatusBarColor(Blue40)
+
+
     val context = LocalContext.current.applicationContext
     var time = remember {
         mutableStateOf(Long)
     }
+
     Box {
 
 
@@ -103,9 +120,9 @@ fun OtpScreen(navController: NavHostController, number: String, otp1: String) {
                 color = Blue40
             )
             Spacer(modifier = Modifier.height(20.dp))
-            Text(text = "FOR ASTROLOGERS ONLY", fontSize = 18.sp,color= textColor)
+            Text(text = "FOR ASTROLOGERS ONLY", fontSize = 18.sp, color = textColor)
             Spacer(modifier = Modifier.height(12.dp))
-            Text(text = "By:- Team Gutuji", fontSize = 18.sp,color= textColor)
+            Text(text = "By:- Team Gutuji", fontSize = 18.sp, color = textColor)
             Spacer(modifier = Modifier.height(15.dp))
             Image(
                 painter = painterResource(id = R.drawable.guru),
@@ -120,7 +137,7 @@ fun OtpScreen(navController: NavHostController, number: String, otp1: String) {
                 textAlign = TextAlign.Center,
                 fontFamily = FontFamily.Monospace,
                 fontSize = 20.sp,
-                color= textColor,
+                color = textColor,
                 fontWeight = FontWeight.Bold
             )
             Spacer(modifier = Modifier.height(45.dp))
@@ -128,7 +145,7 @@ fun OtpScreen(navController: NavHostController, number: String, otp1: String) {
                 text = "Enter OTP:",
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.Start,
-                color= textColor
+                color = textColor
             )
             val focusRequesters = remember { List(6) { FocusRequester() } }
             val userOtp = remember { mutableStateListOf("", "", "", "", "", "") }
@@ -184,11 +201,8 @@ fun OtpScreen(navController: NavHostController, number: String, otp1: String) {
                                 if (i < 5) focusRequesters[i + 1].requestFocus()
                             },
                             onDone = {
-                                val enteredOtp = userOtp.joinToString("")
 
-                                if (otp1 == enteredOtp) {
-                                    navController.navigate(Routes.MAINSCREEN)
-                                }
+
                             }
                         ),
 
@@ -205,9 +219,9 @@ fun OtpScreen(navController: NavHostController, number: String, otp1: String) {
                 Text(
                     text = "We have sent a code to your mobile",
                     fontSize = 14.sp,
-                    color= textColor
+                    color = textColor
 
-                    )
+                )
                 Text(
                     text = "+91-$number",
                     fontSize = 14.sp,
@@ -220,7 +234,7 @@ fun OtpScreen(navController: NavHostController, number: String, otp1: String) {
 
             var timeLeft by remember { mutableStateOf(30) }
             var reset by remember { mutableStateOf(false) }
-            Log.d("TAGE_REC0", "HELLO")
+
 
 
             LaunchedEffect(reset) {
@@ -238,7 +252,7 @@ fun OtpScreen(navController: NavHostController, number: String, otp1: String) {
                     .clickable {
                         if (timeLeft == 0) {
                             timeLeft = 60
-                            reset=!reset
+                            reset = !reset
                             val data = generateOtp()
                             Notification(data, context)
                         }
@@ -250,32 +264,17 @@ fun OtpScreen(navController: NavHostController, number: String, otp1: String) {
                 color = Blue40
             )
 
-            Log.d("OTP_", "${otp1} ${userOtp.joinToString("")}")
+//            Log.d("OTP_", "${otp1} ${userOtp.joinToString("")}")
             Spacer(modifier = Modifier.height(27.dp))
             val context = LocalContext.current.applicationContext
             val enteredOtp = userOtp.joinToString("")
             OutlinedButton(
                 onClick = {
-                    if (enteredOtp.isEmpty()) {
-                        Log.d("OTP_", "user is empty")
-                        Toast.makeText(context, "user is empty", Toast.LENGTH_SHORT).show()
 
-                    } else if (otp1 != enteredOtp) {
-                        Log.d("OTP_", "${otp1} ${userOtp.joinToString()}")
-                        Toast.makeText(context, "user otp is wrong", Toast.LENGTH_SHORT).show()
 
-                    } else if (otp1.equals(enteredOtp)) {
-                        navController.navigate(Routes.MAINSCREEN) {
-                            popUpTo(navController.graph.startDestinationId) {
-                                inclusive = true
 
-                            }
-//                            launchSingleTop = true
 
-                        }
-                        Toast.makeText(context, "Login Successfull", Toast.LENGTH_SHORT).show()
 
-                    }
                 },
                 shape = RoundedCornerShape(10),
                 modifier = Modifier

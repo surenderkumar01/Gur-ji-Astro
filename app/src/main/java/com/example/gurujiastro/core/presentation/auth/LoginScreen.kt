@@ -1,5 +1,6 @@
 package com.example.gurujiastro.core.presentation.auth
 
+import android.content.Context
 import android.util.Log
 import android.widget.Toast
 import androidx.compose.foundation.clickable
@@ -10,17 +11,21 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +36,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.TextStyle
@@ -42,27 +52,62 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
+import com.example.gurujiastro.core.common.NetworkResponse
 import com.example.gurujiastro.core.common.Routes
 import com.example.gurujiastro.core.presentation.uiCommponents.SetStatusBarColor
 import com.example.gurujiastro.core.presentation.uiCommponents.generateOtp
+import com.example.gurujiastro.core.presentation.viewModel.LoginViewModel
 import com.example.gurujiastro.ui.theme.Blue40
 import com.example.gurujiastro.ui.theme.textColor
 import kotlin.text.isEmpty
 
 @Composable
-fun LoginScreen(navController: NavHostController) {
+fun LoginScreen(
+    navController: NavHostController,
+    viewModel: LoginViewModel = hiltViewModel()
+) {
 
+    var sumbitbtn by remember { mutableStateOf(false) }
     SetStatusBarColor(Blue40)
+    val response = viewModel._apiState.collectAsState()
+    val context = LocalContext.current.applicationContext
 
-    val generatedOpt = generateOtp()
-    val otp = "123456"
-    val userOpt = remember { mutableStateListOf("", "", "", "", "", "") }
+
+    val userOtp = remember { mutableStateListOf("", "", "", "", "", "") }
     val uri = LocalUriHandler.current
+
+
+    when (val data = response.value) {
+        is NetworkResponse.Success -> {
+            val token = data.message.token
+            val sharedPreferences = context.getSharedPreferences("USER_DATA", Context.MODE_PRIVATE)
+            sharedPreferences.edit().putString("Token", token).apply()
+Log.d("TAG","Login message :${data.message.message}")
+            navController.navigate(Routes.MAINSCREEN) {
+                popUpTo(navController.graph.startDestinationId) {
+                    inclusive = true
+                }
+            }
+        }
+
+        is NetworkResponse.Error -> {
+            Toast.makeText(context, "Phone number or Password is wrong", Toast.LENGTH_SHORT)
+                .toString()
+        }
+
+        is NetworkResponse.isLoading -> {
+
+        }
+
+        else -> {}
+    }
+
     Box {
         var number by remember { mutableStateOf("") }
         Column(
-            modifier = Modifier.fillMaxWidth()  ,
+            modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -114,6 +159,7 @@ fun LoginScreen(navController: NavHostController) {
 
                         }
                     },
+
 
                     maxLines = 1,
 
@@ -173,34 +219,59 @@ fun LoginScreen(navController: NavHostController) {
 //                FocusRequester()
 
                 val focusRequesters = remember { List(6) { FocusRequester() } }
-                userOpt.forEachIndexed { i, value ->
+                for (i in 0 until 6) {
 
                     OutlinedTextField(
-                        value = value,
+                        value = userOtp[i],
+
                         onValueChange = { otp ->
                             if (otp.length <= 1) {
-                                userOpt[i] = otp
-                                if (i < 5 && otp.isNotEmpty()) {
-                                    focusRequesters[i + 1].requestFocus()
-                                } else if (i > 0 && (otp.isEmpty() || userOpt[i].isEmpty())) {
-                                    userOpt[i] = ""
-                                    focusRequesters[i - 1].requestFocus()
+
+                                userOtp[i] = otp
+                                if (otp.isNotEmpty()) {
+                                    if (i < 5) {
+                                        focusRequesters[i + 1].requestFocus()
+                                    }
                                 }
-                                Log.d("TAG_CHECK_NUMBER", "${userOpt[i]} ${i.toString()} ${value}")
                             }
                         },
+
                         modifier = Modifier
-                            .width(60.dp)
                             .focusRequester(focusRequesters[i])
+                            .onKeyEvent { event ->
+                                if (event.key == Key.Backspace && event.type == KeyEventType.KeyDown) {
+
+                                    if (userOtp[i].isEmpty() && i > 0) {
+
+                                        userOtp[i - 1] = ""
+                                        focusRequesters[i - 2].requestFocus()
+                                    }
+                                    true
+                                } else {
+                                    false
+                                }
+                            }
+
+                            .width(60.dp)
                             .height(60.dp)
                             .padding(5.dp),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        keyboardActions = KeyboardActions(onNext = { ImeAction.Next }),
-                        colors = TextFieldDefaults.colors(
-                            unfocusedContainerColor = Color.White,
-                            unfocusedIndicatorColor = Blue40,
-                            focusedIndicatorColor = Color.Green
-                        )
+
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Number,
+                            imeAction = if (i < 5) ImeAction.Next else ImeAction.Done
+                        ),
+
+                        keyboardActions = KeyboardActions(
+                            onNext = {
+                                if (i < 5) focusRequesters[i + 1].requestFocus()
+                            },
+                            onDone = {
+
+
+                            }
+                        ),
+
+                        singleLine = true
                     )
                 }
 
@@ -211,7 +282,7 @@ fun LoginScreen(navController: NavHostController) {
             Text(
                 text = "Forget PIN",
                 textAlign = TextAlign.Center,
-                color= textColor,
+                color = textColor,
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable {
@@ -227,21 +298,21 @@ fun LoginScreen(navController: NavHostController) {
             val context = LocalContext.current.applicationContext
             OutlinedButton(
                 onClick = {
-                    if (userOpt.isEmpty()) {
-                        Log.d("TAG", "userOpt is empty")
-                    } else if (otp.equals(userOpt.joinToString())) {
-                        Log.d("TAG", "userOpt is not equels")
-                    } else {
-                        navController.navigate(Routes.MAINSCREEN) {
-                            popUpTo(navController.graph.startDestinationId) {
-                                inclusive = true
 
-                            }
-//                            launchSingleTop = true
-
-                        }
-                        Toast.makeText(context, "Login Successfull", Toast.LENGTH_SHORT).show()
+                    if (number.isEmpty()) {
+                        Toast.makeText(context, "Please Enter your number", Toast.LENGTH_SHORT)
+                            .show()
+                        return@OutlinedButton
                     }
+                    if (userOtp.joinToString("").length < 6) {
+                        Toast.makeText(context, "Please Enter your currect pin", Toast.LENGTH_SHORT)
+                            .show()
+                        return@OutlinedButton
+
+
+                    }
+                    sumbitbtn = true
+                    viewModel.login(number, userOtp.joinToString(""))
 
 
                 },
@@ -254,19 +325,24 @@ fun LoginScreen(navController: NavHostController) {
                     color
                 )
             ) {
-                Text("Submit", fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Color.White)
+                Text(
+                    text = if (!sumbitbtn) "Submit" else "Loading...",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 20.sp,
+                    color = Color.White
+                )
             }
             Text(
                 text = "By Joining GuruCool ,you agree to our Terms of\n Service",
                 modifier = Modifier.fillMaxWidth(),
                 fontSize = 13.sp,
-                color= textColor,
+                color = textColor,
                 textAlign = TextAlign.Center,
             )
             Spacer(modifier = Modifier.height(15.dp))
             Text(
                 text = "Login with OTP",
-                color= textColor,
+                color = textColor,
                 style = TextStyle(
                     textDecoration = TextDecoration.Underline
                 ),
@@ -283,7 +359,7 @@ fun LoginScreen(navController: NavHostController) {
                 Text(
                     text = "Want register as an Astrologer  ",
                     fontSize = 15.sp,
-                    color= textColor
+                    color = textColor
                 )
 
                 Text(
