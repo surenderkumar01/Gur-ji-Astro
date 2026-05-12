@@ -13,6 +13,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,7 +60,7 @@ fun Dashboard(
             modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = 16.dp).verticalScroll(rememberScrollState()).imePadding(),
 
             horizontalAlignment =
                 Alignment.CenterHorizontally
@@ -208,10 +210,8 @@ fun Dashboard(
                         bottom =
 
                             if (!login)
-
                                 230.dp
                             else
-
                                 50.dp
                     ),
 
